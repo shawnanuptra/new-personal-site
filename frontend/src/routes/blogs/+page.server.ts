@@ -1,31 +1,22 @@
-import type { ApiResponse, BlogsResponse, ProjectsResponse } from '$lib/types/api';
+import type { ApiResponse, BlogsResponse } from '$lib/types/api';
 import type { PageServerLoad } from './$types';
 import { error as errorRedirect } from '@sveltejs/kit'
 
 export const load: PageServerLoad = async ({ fetch }) => {
-	const [projectsResponse, blogsResponse] = await Promise.all([
-		fetch('/api/projects'),
-		fetch('/api/blogs'),
-	]);
+	const response = await fetch('/api/blogs?count=99');
 
-	const [projectsJson, blogsJson] = await Promise.all([
-		projectsResponse.json(),
-		blogsResponse.json(),
-	])
+	const blogsJson = await response.json();
 
-	const { data: projectsData, error: projectsErr }: ApiResponse<ProjectsResponse> = projectsJson;
-	const { data: blogsData, error: blogsErr }: ApiResponse<BlogsResponse> = blogsJson;
+	const { data, error }: ApiResponse<BlogsResponse> = blogsJson;
 
-	if (!projectsErr && !blogsErr) {
-		const { projects } = projectsData;
-		const { blogs } = blogsData;
+	if (!error) {
+		const { blogs } = data;
 
 		return {
-			projects,
 			blogs
 		};
 	}
 
 	// redirect if api call is error
-	errorRedirect(500, { message: projectsErr + '\n' + blogsErr })
+	errorRedirect(500, { message: error })
 }
