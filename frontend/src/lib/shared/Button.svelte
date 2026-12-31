@@ -34,25 +34,29 @@
 		&.size-large {
 			border: 2px solid transparent;
 			font-size: 1.5rem;
-			font-weight: bold;
+			font-weight: 600;
 		}
 	}
 
 	/* Variants */
 	.button--primary {
-		border-color: var(--black);
-		background-color: var(--black);
-		color: var(--white);
+		border: 1px solid var(--black);
+		background-color: var(--white);
+		color: var(--black);
+
+		&.size-large {
+			border: 2px dashed var(--black);
+		}
 
 		&:hover,
-		&:focus {
-			background-color: var(--white);
-			color: var(--black);
-
+		&:focus,
+		&:focus-visible {
 			&.size-large {
 				border: 2px solid var(--black);
 			}
 
+			background-color: var(--white);
+			color: var(--black);
 			transform: translateX(5px) translateY(-5px);
 			box-shadow: var(--box-shadow);
 			outline: none;
