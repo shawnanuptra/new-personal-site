@@ -13,7 +13,7 @@ import (
 
 	"github.com/shawnanuptra/new-personal-site/backend/internal/config"
 	"github.com/shawnanuptra/new-personal-site/backend/internal/httpapi"
-	"github.com/shawnanuptra/new-personal-site/backend/internal/sanity"
+	"github.com/shawnanuptra/new-personal-site/backend/internal/markdownstore"
 )
 
 func main() {
@@ -23,11 +23,7 @@ func main() {
 	}
 
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
-
-	store, err := sanity.New(cfg)
-	if err != nil {
-		log.Fatalf("create sanity client: %v", err)
-	}
+	store := markdownstore.New(cfg.BlogsDir, cfg.ProjectsDir)
 
 	api := httpapi.New(store)
 	srv := &http.Server{
@@ -44,7 +40,7 @@ func main() {
 
 	errCh := make(chan error, 1)
 	go func() {
-		logger.Info("http server starting", "addr", cfg.HTTPAddr, "env", cfg.Env)
+		logger.Info("http server starting", "addr", cfg.HTTPAddr, "env", cfg.Env, "blogsDir", cfg.BlogsDir, "projectsDir", cfg.ProjectsDir)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errCh <- err
 		}

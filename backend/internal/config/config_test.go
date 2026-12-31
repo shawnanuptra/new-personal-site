@@ -1,28 +1,26 @@
 package config
 
-import "testing"
+import (
+	"os"
+	"testing"
+)
 
-func TestSanityQueryURL(t *testing.T) {
-	cfg := Config{
-		SanityProjectID:  "abc123",
-		SanityAPIVersion: "v2026-06-09",
-		SanityDataset:    "production",
-	}
+func TestLoad_Defaults(t *testing.T) {
+	t.Setenv("APP_ENV", "test")
+	t.Setenv("HTTP_ADDR", "")
+	t.Setenv("CONTENT_BLOGS_DIR", "")
+	t.Setenv("CONTENT_PROJECTS_DIR", "")
+	// avoid loading a real .env.test file influencing values unexpectedly
+	_ = os.Unsetenv("APP_ENV")
 
-	got, err := cfg.SanityQueryURL()
+	cfg, err := Load()
 	if err != nil {
-		t.Fatalf("SanityQueryURL() error = %v", err)
+		t.Fatalf("Load() error = %v", err)
 	}
-
-	want := "https://abc123.api.sanity.io/v2026-06-09/data/query/production"
-	if got != want {
-		t.Fatalf("SanityQueryURL() = %q, want %q", got, want)
+	if cfg.HTTPAddr != ":8080" {
+		t.Fatalf("HTTPAddr = %q", cfg.HTTPAddr)
 	}
-}
-
-func TestSanityQueryURL_Incomplete(t *testing.T) {
-	_, err := (Config{}).SanityQueryURL()
-	if err == nil {
-		t.Fatal("expected error for incomplete config")
+	if cfg.BlogsDir == "" || cfg.ProjectsDir == "" {
+		t.Fatalf("expected default content dirs, got blogs=%q projects=%q", cfg.BlogsDir, cfg.ProjectsDir)
 	}
 }

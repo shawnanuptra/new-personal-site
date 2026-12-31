@@ -2,8 +2,8 @@ package config
 
 import (
 	"fmt"
-	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -11,12 +11,11 @@ import (
 )
 
 type Config struct {
-	Env              string
-	HTTPAddr         string
-	SanityProjectID  string
-	SanityAPIVersion string
-	SanityDataset    string
-	RequestTimeout   time.Duration
+	Env            string
+	HTTPAddr       string
+	BlogsDir       string
+	ProjectsDir    string
+	RequestTimeout time.Duration
 }
 
 func Load() (Config, error) {
@@ -31,46 +30,21 @@ func Load() (Config, error) {
 	}
 
 	cfg := Config{
-		Env:              env,
-		HTTPAddr:         getenvDefault("HTTP_ADDR", ":8080"),
-		SanityProjectID:  strings.TrimSpace(os.Getenv("SANITY_PROJECT_ID")),
-		SanityAPIVersion: strings.TrimSpace(os.Getenv("SANITY_API_VERSION")),
-		SanityDataset:    getenvDefault("SANITY_DATASET", "production"),
-		RequestTimeout:   10 * time.Second,
+		Env:            env,
+		HTTPAddr:       getenvDefault("HTTP_ADDR", ":8080"),
+		BlogsDir:       getenvDefault("CONTENT_BLOGS_DIR", filepath.Join("content", "blogs")),
+		ProjectsDir:    getenvDefault("CONTENT_PROJECTS_DIR", filepath.Join("content", "projects")),
+		RequestTimeout: 10 * time.Second,
 	}
 
-	if cfg.SanityProjectID == "" {
-		return Config{}, fmt.Errorf("SANITY_PROJECT_ID is required")
+	if strings.TrimSpace(cfg.BlogsDir) == "" {
+		return Config{}, fmt.Errorf("CONTENT_BLOGS_DIR is required")
 	}
-	if cfg.SanityAPIVersion == "" {
-		return Config{}, fmt.Errorf("SANITY_API_VERSION is required")
-	}
-	if cfg.SanityDataset == "" {
-		return Config{}, fmt.Errorf("SANITY_DATASET is required")
-	}
-	if _, err := cfg.SanityQueryURL(); err != nil {
-		return Config{}, err
+	if strings.TrimSpace(cfg.ProjectsDir) == "" {
+		return Config{}, fmt.Errorf("CONTENT_PROJECTS_DIR is required")
 	}
 
 	return cfg, nil
-}
-
-func (c Config) SanityQueryURL() (string, error) {
-	projectID := strings.TrimSpace(c.SanityProjectID)
-	apiVersion := strings.TrimSpace(c.SanityAPIVersion)
-	dataset := strings.TrimSpace(c.SanityDataset)
-
-	if projectID == "" || apiVersion == "" || dataset == "" {
-		return "", fmt.Errorf("sanity config is incomplete")
-	}
-
-	// Allow API version with or without leading "v" in config, but preserve as provided.
-	u := &url.URL{
-		Scheme: "https",
-		Host:   fmt.Sprintf("%s.api.sanity.io", projectID),
-		Path:   fmt.Sprintf("/%s/data/query/%s", apiVersion, dataset),
-	}
-	return u.String(), nil
 }
 
 func getenvDefault(key, fallback string) string {
