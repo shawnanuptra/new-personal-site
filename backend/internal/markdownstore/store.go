@@ -16,15 +16,17 @@ import (
 type Store struct {
 	blogsDir    string
 	projectsDir string
+	entriesDir  string
 }
 
 type linkIndex struct {
 	blogSlugs    map[string]string // key: normalized name/slug -> canonical slug
 	projectSlugs map[string]string
+	entrySlugs   map[string]string
 }
 
-func New(blogsDir, projectsDir string) *Store {
-	return &Store{blogsDir: blogsDir, projectsDir: projectsDir}
+func New(blogsDir, projectsDir, entriesDir string) *Store {
+	return &Store{blogsDir: blogsDir, projectsDir: projectsDir, entriesDir: entriesDir}
 }
 
 func (s *Store) ListProjects(ctx context.Context, limit int) ([]content.Project, error) {
@@ -95,9 +97,44 @@ func (s *Store) GetBlog(ctx context.Context, slug string) (*content.Blog, error)
 	return nil, content.ErrNotFound
 }
 
+func (s *Store) ListEntries(ctx context.Context, limit int) ([]content.Entry, error) {
+	items, _, err := s.loadAll(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if limit <= 0 {
+		limit = len(items.entries)
+	}
+	if limit > len(items.entries) {
+		limit = len(items.entries)
+	}
+	out := make([]content.Entry, 0, limit)
+	for i := 0; i < limit; i++ {
+		e := items.entries[i]
+		e.Content = "" // list endpoint doesn't need body
+		out = append(out, e)
+	}
+	return out, nil
+}
+
+func (s *Store) GetEntry(ctx context.Context, slug string) (*content.Entry, error) {
+	items, _, err := s.loadAll(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, e := range items.entries {
+		if e.Slug == slug {
+			cp := e
+			return &cp, nil
+		}
+	}
+	return nil, content.ErrNotFound
+}
+
 type loadedContent struct {
 	blogs    []content.Blog
 	projects []content.Project
+	entries  []content.Entry
 }
 
 func (s *Store) loadAll(ctx context.Context) (loadedContent, linkIndex, error) {
@@ -109,10 +146,15 @@ func (s *Store) loadAll(ctx context.Context) (loadedContent, linkIndex, error) {
 	if err != nil {
 		return loadedContent{}, linkIndex{}, err
 	}
+	entries, entryIndex, err := s.loadEntries(ctx)
+	if err != nil {
+		return loadedContent{}, linkIndex{}, err
+	}
 
 	idx := linkIndex{
 		blogSlugs:    blogIndex,
 		projectSlugs: projectIndex,
+		entrySlugs:   entryIndex,
 	}
 
 	// normalize wikilinks with full index
@@ -122,11 +164,40 @@ func (s *Store) loadAll(ctx context.Context) (loadedContent, linkIndex, error) {
 	for i := range projects {
 		projects[i].Content = normalizeWikiLinks(projects[i].Content, "projects", idx)
 	}
+	for i := range entries {
+		entries[i].Content = normalizeWikiLinks(entries[i].Content, "today-i-learned", idx)
+	}
 
 	sort.Slice(blogs, func(i, j int) bool { return blogLess(blogs[i], blogs[j]) })
 	sort.Slice(projects, func(i, j int) bool { return projectLess(projects[i], projects[j]) })
+	sort.Slice(entries, func(i, j int) bool { return entryLess(entries[i], entries[j]) })
 
-	return loadedContent{blogs: blogs, projects: projects}, idx, nil
+	return loadedContent{blogs: blogs, projects: projects, entries: entries}, idx, nil
+}
+
+func (s *Store) loadEntries(ctx context.Context) ([]content.Entry, map[string]string, error) {
+	files, err := listMarkdownFiles(s.entriesDir)
+	if err != nil {
+		return nil, nil, fmt.Errorf("list entries dir %q: %w", s.entriesDir, err)
+	}
+	index := map[string]string{}
+	entries := make([]content.Entry, 0, len(files))
+	for _, path := range files {
+		if err := ctx.Err(); err != nil {
+			return nil, nil, err
+		}
+		e, err := readEntryFile(path)
+		if err != nil {
+			return nil, nil, err
+		}
+		if e == nil {
+			continue
+		}
+		index[normalizeKey(e.Slug)] = e.Slug
+		index[normalizeKey(strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)))] = e.Slug
+		entries = append(entries, *e)
+	}
+	return entries, index, nil
 }
 
 func (s *Store) loadBlogs(ctx context.Context) ([]content.Blog, map[string]string, error) {
@@ -228,6 +299,33 @@ func readBlogFile(path string) (*content.Blog, error) {
 		PublishedAt: publishedAt,
 		Series:      series,
 		Entry:       entry,
+		Content:     strings.TrimSpace(body),
+	}, nil
+}
+
+func readEntryFile(path string) (*content.Entry, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("read entry %q: %w", path, err)
+	}
+	meta, body, err := parseFrontmatter(string(raw))
+	if err != nil {
+		return nil, fmt.Errorf("parse entry %q: %w", path, err)
+	}
+	if isDraft(meta) || !isPublished(meta) {
+		return nil, nil
+	}
+
+	slug := firstNonEmpty(meta["slug"], slugFromFilename(path))
+	title := firstNonEmpty(meta["title"], humanizeSlug(slug))
+	description := meta["description"]
+	publishedAt := firstNonEmpty(meta["publishedat"], meta["published_at"], meta["date"], meta["createdat"], meta["created_at"], meta["created"])
+
+	return &content.Entry{
+		Title:       title,
+		Slug:        slug,
+		Description: description,
+		PublishedAt: publishedAt,
 		Content:     strings.TrimSpace(body),
 	}, nil
 }
@@ -364,6 +462,14 @@ func blogLess(a, b content.Blog) bool {
 }
 
 func projectLess(a, b content.Project) bool {
+	ta, tb := parseTime(a.PublishedAt), parseTime(b.PublishedAt)
+	if !ta.Equal(tb) {
+		return ta.After(tb)
+	}
+	return a.Slug < b.Slug
+}
+
+func entryLess(a, b content.Entry) bool {
 	ta, tb := parseTime(a.PublishedAt), parseTime(b.PublishedAt)
 	if !ta.Equal(tb) {
 		return ta.After(tb)

@@ -23,7 +23,7 @@ func main() {
 	}
 
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
-	store := markdownstore.New(cfg.BlogsDir, cfg.ProjectsDir)
+	store := markdownstore.New(cfg.BlogsDir, cfg.ProjectsDir, cfg.EntriesDir)
 
 	api := httpapi.New(store)
 	srv := &http.Server{
@@ -40,7 +40,7 @@ func main() {
 
 	errCh := make(chan error, 1)
 	go func() {
-		logger.Info("http server starting", "addr", cfg.HTTPAddr, "env", cfg.Env, "blogsDir", cfg.BlogsDir, "projectsDir", cfg.ProjectsDir)
+		logger.Info("http server starting", "addr", cfg.HTTPAddr, "env", cfg.Env, "blogsDir", cfg.BlogsDir, "projectsDir", cfg.ProjectsDir, "entriesDir", cfg.EntriesDir)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errCh <- err
 		}

@@ -14,6 +14,8 @@ type fakeStore struct {
 	blog     *content.Blog
 	projects []content.Project
 	project  *content.Project
+	entries  []content.Entry
+	entry    *content.Entry
 	err      error
 
 	lastLimit int
@@ -41,6 +43,17 @@ func (f *fakeStore) GetBlog(ctx context.Context, slug string) (*content.Blog, er
 		return nil, f.err
 	}
 	return f.blog, nil
+}
+func (f *fakeStore) ListEntries(ctx context.Context, limit int) ([]content.Entry, error) {
+	f.lastLimit = limit
+	return f.entries, f.err
+}
+func (f *fakeStore) GetEntry(ctx context.Context, slug string) (*content.Entry, error) {
+	f.lastSlug = slug
+	if f.err != nil {
+		return nil, f.err
+	}
+	return f.entry, nil
 }
 
 func TestPing(t *testing.T) {
@@ -86,6 +99,26 @@ func TestListBlogs_Success(t *testing.T) {
 	w := httptest.NewRecorder()
 	api.Routes().ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d body=%s", w.Code, w.Body.String())
+	}
+}
+
+func TestListEntries_Success(t *testing.T) {
+	api := New(&fakeStore{entries: []content.Entry{{Title: "T", Slug: "t"}}})
+	req := httptest.NewRequest(http.MethodGet, "/today-i-learned?count=3", nil)
+	w := httptest.NewRecorder()
+	api.Routes().ServeHTTP(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d body=%s", w.Code, w.Body.String())
+	}
+}
+
+func TestGetEntry_NotFound(t *testing.T) {
+	api := New(&fakeStore{err: content.ErrNotFound})
+	req := httptest.NewRequest(http.MethodGet, "/today-i-learned/missing", nil)
+	w := httptest.NewRecorder()
+	api.Routes().ServeHTTP(w, req)
+	if w.Code != http.StatusNotFound {
 		t.Fatalf("status = %d body=%s", w.Code, w.Body.String())
 	}
 }

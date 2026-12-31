@@ -28,6 +28,8 @@ func (a *API) Routes() http.Handler {
 	mux.HandleFunc("GET /projects/{project}", a.handleGetProject)
 	mux.HandleFunc("GET /blogs", a.handleListBlogs)
 	mux.HandleFunc("GET /blogs/{blog}", a.handleGetBlog)
+	mux.HandleFunc("GET /today-i-learned", a.handleListEntries)
+	mux.HandleFunc("GET /today-i-learned/{entry}", a.handleGetEntry)
 	return mux
 }
 

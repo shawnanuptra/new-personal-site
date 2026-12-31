@@ -86,20 +86,22 @@ func normalizeWikiLinks(md string, currentCollection string, idx linkIndex) stri
 func resolveNoteHref(target, currentCollection string, idx linkIndex) (string, bool) {
 	key := normalizeWikiTarget(target)
 
-	// Prefer same collection for ambiguous names.
-	if currentCollection == "blogs" {
-		if slug, ok := idx.blogSlugs[key]; ok {
-			return "/blogs/" + slug, true
-		}
-		if slug, ok := idx.projectSlugs[key]; ok {
-			return "/projects/" + slug, true
-		}
-	} else {
-		if slug, ok := idx.projectSlugs[key]; ok {
-			return "/projects/" + slug, true
-		}
-		if slug, ok := idx.blogSlugs[key]; ok {
-			return "/blogs/" + slug, true
+	// Prefer same collection for ambiguous names, then fall back to the rest.
+	order := []string{currentCollection, "blogs", "projects", "today-i-learned"}
+	for _, collection := range order {
+		switch collection {
+		case "blogs":
+			if slug, ok := idx.blogSlugs[key]; ok {
+				return "/blogs/" + slug, true
+			}
+		case "projects":
+			if slug, ok := idx.projectSlugs[key]; ok {
+				return "/projects/" + slug, true
+			}
+		case "today-i-learned":
+			if slug, ok := idx.entrySlugs[key]; ok {
+				return "/today-i-learned/" + slug, true
+			}
 		}
 	}
 	return "", false

@@ -11,11 +11,11 @@ func TestStore_LoadsMarkdownAndNormalizesWikiLinks(t *testing.T) {
 	root := t.TempDir()
 	blogs := filepath.Join(root, "blogs")
 	projects := filepath.Join(root, "projects")
-	if err := os.MkdirAll(blogs, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.MkdirAll(projects, 0o755); err != nil {
-		t.Fatal(err)
+	entries := filepath.Join(root, "today-i-learned")
+	for _, dir := range []string{blogs, projects, entries} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	blog := "---\n" +
@@ -42,7 +42,18 @@ func TestStore_LoadsMarkdownAndNormalizesWikiLinks(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	store := New(blogs, projects)
+	entry := "---\n" +
+		"title: Entry Title\n" +
+		"slug: entry-title\n" +
+		"description: til\n" +
+		"publishedAt: 2025-02-01\n" +
+		"---\n\n" +
+		"Link to [[a-new-beginning]].\n"
+	if err := os.WriteFile(filepath.Join(entries, "entry-title.md"), []byte(entry), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	store := New(blogs, projects, entries)
 	gotBlog, err := store.GetBlog(context.Background(), "a-new-beginning")
 	if err != nil {
 		t.Fatalf("GetBlog: %v", err)
@@ -64,6 +75,22 @@ func TestStore_LoadsMarkdownAndNormalizesWikiLinks(t *testing.T) {
 	}
 	if !contains(gotProject.Content, "![](/images/cover.png)") {
 		t.Fatalf("image embed not normalized: %q", gotProject.Content)
+	}
+
+	gotEntry, err := store.GetEntry(context.Background(), "entry-title")
+	if err != nil {
+		t.Fatalf("GetEntry: %v", err)
+	}
+	if !contains(gotEntry.Content, "[a-new-beginning](/blogs/a-new-beginning)") {
+		t.Fatalf("entry content not normalized: %q", gotEntry.Content)
+	}
+
+	list, err := store.ListEntries(context.Background(), 0)
+	if err != nil {
+		t.Fatalf("ListEntries: %v", err)
+	}
+	if len(list) != 1 || list[0].Content != "" {
+		t.Fatalf("list entries = %+v", list)
 	}
 }
 
