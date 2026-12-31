@@ -1,7 +1,7 @@
 <script lang="ts">
 	import BlogCard from '$lib/shared/BlogCard.svelte';
 	import Button from '$lib/shared/Button.svelte';
-	import Card from '$lib/shared/Card.svelte';
+	import ProjectCard from '$lib/shared/ProjectCard.svelte';
 
 	const { data } = $props();
 	const { projects, blogs } = data;
@@ -10,9 +10,9 @@
 <main>
 	<section>
 		<h2 id="projects">Projects</h2>
-		<div class="cards">
+		<div class="project-cards">
 			{#each projects as project (project.slug)}
-				<Card {project} />
+				<ProjectCard {project} />
 			{/each}
 		</div>
 
@@ -62,12 +62,10 @@
 		}
 	}
 
-	.cards {
+	.project-cards {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+		grid-template-columns: 1fr;
 		gap: 1.5rem;
-
-		grid-template-rows: auto 1fr auto;
 	}
 
 	.section-cta {
