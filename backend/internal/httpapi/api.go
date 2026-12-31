@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	defaultCount = 4
+	defaultCount = 3
 	maxCount     = 100
 )
 
