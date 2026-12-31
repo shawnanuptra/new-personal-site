@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { formatDate } from '$lib/formatDate';
+
 	const { data } = $props();
 
 	const { entry } = data;
@@ -6,9 +8,9 @@
 
 <main>
 	<section class="container">
-		<h1>{entry.title}</h1>
+		<h1 class="title">{entry.title}</h1>
 		{#if entry.publishedAt}
-			<time datetime={entry.publishedAt}>{new Date(entry.publishedAt).toDateString()}</time>
+			<time class="date" datetime={entry.publishedAt}>{formatDate(entry.publishedAt)}</time>
 		{/if}
 		{@html entry.markdownContent}
 	</section>
@@ -75,5 +77,15 @@
 		:global(h2) {
 			font-size: 3rem;
 		}
+	}
+
+	.title {
+		margin-bottom: 0.25rem;
+	}
+
+	.date {
+		font-size: 1rem;
+		font-style: italic;
+		margin: 0 0 2rem;
 	}
 </style>

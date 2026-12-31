@@ -1,13 +1,21 @@
 <script lang="ts">
+	import { formatDate } from '$lib/formatDate';
 	import type { Project } from '$lib/types/api';
 
 	const { project }: { project: Project } = $props();
 </script>
 
 <article class="card">
-	<div class="card-content">
-		<div class="card-title-wrapper">
-			<a class="card-title" href={'projects/' + project.slug}>{project.title}</a>
+	<div class="card-body">
+		<div class="card-heading">
+			<div class="card-title-wrapper">
+				<a class="card-title" href={'projects/' + project.slug}>{project.title}</a>
+			</div>
+			{#if project.publishedAt}
+				<time class="card-date" datetime={project.publishedAt}
+					>{formatDate(project.publishedAt)}</time
+				>
+			{/if}
 		</div>
 		<p class="card-content">{project.description}</p>
 	</div>
@@ -34,12 +42,22 @@
 		}
 	}
 
-	.card-content {
-		order: 3;
+	.card-body {
+		display: flex;
+		flex-direction: column;
+		gap: 1.5rem;
+		width: 100%;
 	}
 
-	.card-title-wrapper {
-		order: 2;
+	.card-heading {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+	}
+
+	.card-date {
+		font-size: 0.9rem;
+		font-style: italic;
 	}
 
 	.card-title {
@@ -56,8 +74,6 @@
 			inset: 0;
 			z-index: 1;
 		}
-
-		margin: 1rem 0;
 
 		&:hover,
 		&:focus,

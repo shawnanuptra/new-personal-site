@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { formatDate } from '$lib/formatDate';
+
 	const { data } = $props();
 
 	const { blog } = data;
@@ -6,7 +8,10 @@
 
 <main>
 	<section class="container">
-		<h1>{blog.title}</h1>
+		<h1 class="title">{blog.title}</h1>
+		{#if blog.publishedAt}
+			<time class="date" datetime={blog.publishedAt}>{formatDate(blog.publishedAt)}</time>
+		{/if}
 		{@html blog.markdownContent}
 	</section>
 </main>
@@ -72,5 +77,15 @@
 		:global(h2) {
 			font-size: 3rem;
 		}
+	}
+
+	.title {
+		margin-bottom: 0.25rem;
+	}
+
+	.date {
+		font-size: 1rem;
+		font-style: italic;
+		margin: 0 0 2rem;
 	}
 </style>
