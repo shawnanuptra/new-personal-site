@@ -39,6 +39,7 @@
 
 		:global(pre:has(code)) {
 			padding: 2rem;
+			border: 1px dashed var(--black);
 			border-radius: var(--border-radius-md);
 		}
 
@@ -47,10 +48,10 @@
 			font-optical-sizing: auto;
 			font-weight: 400;
 			font-style: italic;
-			background-color: #2d353b;
+			background-color: #f6f8fa;
 			padding: 0.25ch 0.5ch;
 			word-break: break-word;
-			color: #d3c6aa;
+			color: #24292e;
 			border-radius: var(--border-radius-xs);
 		}
 
