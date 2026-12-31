@@ -9,12 +9,9 @@
 		<a class="card-title" href={'projects/' + project.slug}>{project.title}</a>
 	</div>
 	<p class="card-content">{project.description}</p>
-	<img
-		class="card-thumbnail"
-		src={project.thumbnailUrl + '?w=750&fit=max'}
-		aria-hidden="true"
-		alt=""
-	/>
+	{#if project.thumbnailUrl}
+		<img class="card-thumbnail" src={project.thumbnailUrl} aria-hidden="true" alt="" loading="lazy" />
+	{/if}
 </article>
 
 <style>
