@@ -8,7 +8,7 @@
 <main>
 	<header>
 		<h1 class="title">Today I Learned</h1>
-		<p class="subtitle">For things that I have learned (and wrote :))</p>
+		<p class="subtitle">For things that I have learned (and wrote about :))</p>
 	</header>
 
 	<div class="entry-cards">
