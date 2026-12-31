@@ -9,8 +9,7 @@
 	<header>
 		<h1 class="title">Blogs</h1>
 		<p class="subtitle">
-			Personal experiences, learnings, and thoughts. Come build a parasocial relationship with
-			me!
+			Whatever I feel like putting out to the world. Be parasocial with me pleaase!
 		</p>
 	</header>
 
