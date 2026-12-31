@@ -1,37 +1,68 @@
 package main
 
 import (
-	"fmt"
+	"context"
+	"errors"
 	"log"
+	"log/slog"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
-	"github.com/joho/godotenv"
-	"github.com/shawnanuptra/new-personal-site/backend/handlers"
+	"github.com/shawnanuptra/new-personal-site/backend/internal/config"
+	"github.com/shawnanuptra/new-personal-site/backend/internal/httpapi"
+	"github.com/shawnanuptra/new-personal-site/backend/internal/sanity"
 )
 
 func main() {
-	// get APP_ENV, default to local
-	env := os.Getenv("APP_ENV")
-
-	if env == "" {
-		env = "local"
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("load config: %v", err)
 	}
 
-	// attempt to load the env file, crash if fails
-	if err := godotenv.Load(fmt.Sprintf(".env.%s", env)); err != nil {
-		log.Fatal(err)
+	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+
+	store, err := sanity.New(cfg)
+	if err != nil {
+		log.Fatalf("create sanity client: %v", err)
 	}
 
-	router := http.NewServeMux()
+	api := httpapi.New(store)
+	srv := &http.Server{
+		Addr:              cfg.HTTPAddr,
+		Handler:           api.Routes(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      20 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
 
-	router.HandleFunc("/ping", handlers.Ping)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 
-	router.HandleFunc("GET /projects", handlers.GetProjects)
-	router.HandleFunc("GET /projects/{project}", handlers.GetProject)
+	errCh := make(chan error, 1)
+	go func() {
+		logger.Info("http server starting", "addr", cfg.HTTPAddr, "env", cfg.Env)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			errCh <- err
+		}
+		close(errCh)
+	}()
 
-	router.HandleFunc("GET /blogs", handlers.GetBlogs)
-	router.HandleFunc("GET /blogs/{blog}", handlers.GetBlog)
+	select {
+	case <-ctx.Done():
+		logger.Info("shutdown signal received")
+	case err := <-errCh:
+		if err != nil {
+			log.Fatalf("http server error: %v", err)
+		}
+	}
 
-	log.Fatal(http.ListenAndServe(":8080", router))
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		log.Fatalf("http server shutdown: %v", err)
+	}
 }

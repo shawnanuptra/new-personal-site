@@ -1,4 +1,4 @@
-package sanity
+package content
 
 type Project struct {
 	Title        string `json:"title"`
@@ -7,12 +7,6 @@ type Project struct {
 	ThumbnailURL string `json:"thumbnailUrl"`
 	PublishedAt  string `json:"publishedAt"`
 	Content      string `json:"markdownContent"`
-}
-
-type Response[T any] struct {
-	Result   T        `json:"result"`
-	Ms       int      `json:"ms"`
-	SyncTags []string `json:"syncTags"`
 }
 
 type Blog struct {
