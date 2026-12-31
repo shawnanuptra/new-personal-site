@@ -1,7 +1,7 @@
 ---
 title: "Laravel Best Practices"
 slug: laravel-best-practices
-description: "A few good \"best-practices\" instilled by my Senior Developer for a more maintainable codebase"
+description: 'A few good "best-practices" instilled by my Senior Developer for a more maintainable codebase'
 publishedAt: "2025-03-05T17:43:00.000Z"
 ---
 
@@ -15,7 +15,7 @@ For example, an `CustomController` with `__invokable()` function for `/customs/`
 If we only do this:
 ```php
 // in routes/api.php
-Route::get('/customs`, CustomController::class);
+Route::get('/customs', CustomController::class);
 ```
 The output of `artisan route:list` will be:
 ``` 
