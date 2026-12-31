@@ -1,10 +1,11 @@
 <script lang="ts">
 	import BlogCard from '$lib/shared/BlogCard.svelte';
 	import Button from '$lib/shared/Button.svelte';
+	import EntryCard from '$lib/shared/EntryCard.svelte';
 	import ProjectCard from '$lib/shared/ProjectCard.svelte';
 
 	const { data } = $props();
-	const { projects, blogs } = data;
+	const { projects, blogs, entries } = data;
 </script>
 
 <main>
@@ -31,6 +32,19 @@
 
 		<div class="section-cta">
 			<Button label="See more blogs &#8594;" to="/blogs" size="large" />
+		</div>
+	</section>
+
+	<section>
+		<h2 id="today-i-learned">Today I Learned</h2>
+		<div class="entry-cards">
+			{#each entries as entry (entry.slug)}
+				<EntryCard {entry} />
+			{/each}
+		</div>
+
+		<div class="section-cta">
+			<Button label="See more learnings &#8594;" to="/today-i-learned" size="large" />
 		</div>
 	</section>
 </main>
@@ -72,7 +86,8 @@
 		margin: 3rem auto;
 	}
 
-	.blog-cards {
+	.blog-cards,
+	.entry-cards {
 		display: grid;
 		grid-template-columns: 1fr;
 		gap: 1.5rem;
